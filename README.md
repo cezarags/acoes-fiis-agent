@@ -92,6 +92,11 @@ Todos os endpoints em `/api` exigem HTTP Basic (`-u admin:local-dev-password` no
 | GET | `/api/carteiras`, `/api/carteiras/{id}` | Lista / detalha carteiras com posições |
 | POST | `/api/carteiras/{id}/compras` | Registra compra e recalcula preço médio |
 | POST | `/api/carteiras/{id}/vendas` | Registra venda (preço médio não muda) |
+| PUT | `/api/ativos/{ticker}/perfil-de-analise` | Define setor e segmento (ação) ou tipo (FII) |
+| POST/GET | `/api/ativos/{ticker}/demonstrativos` | Registra / lista números anuais de uma ação |
+| POST | `/api/ativos/{ticker}/indicadores-fii` | Registra VP, vacância e concentração de um FII |
+| GET | `/api/ativos/{ticker}/qualidade` | Roda o filtro de qualidade e explica cada critério |
+| GET | `/api/qualidade` | Roda o filtro para todos os ativos |
 
 Exemplo:
 
@@ -100,6 +105,10 @@ curl -u admin:local-dev-password -H 'Content-Type: application/json' \
   -d '{"ticker":"PETR4","nome":"Petrobras PN","tipo":"ACAO","controleEstatal":"CONTROLE_ESTATAL"}' \
   http://localhost:8080/api/ativos
 ```
+
+### Filtro de qualidade
+
+Todo sinal de compra futuro passa antes pelo filtro de qualidade. Um ativo é aprovado só se **nenhum** critério for `REPROVADO` ou `DADOS_INSUFICIENTES` (falta de dado reprova). Controle estatal aparece como `ALERTA`. Os limites ficam em `application.yml`, no bloco `qualidade:`. Veja [docs/adr/0002-filtro-de-qualidade.md](docs/adr/0002-filtro-de-qualidade.md).
 
 Erros seguem o formato Problem Details (RFC 9457): `400` dado inválido, `404` não encontrado, `409` conflito/duplicado, `422` regra de negócio violada.
 
@@ -110,6 +119,7 @@ src/main/java/br/com/acoesfiis/
 ├── AcoesFiisApplication.java   # ponto de entrada
 ├── ativo/                      # catálogo de ativos, cotações e proventos
 ├── carteira/                   # carteira e posições (preço médio)
+├── qualidade/                  # filtro de qualidade (obrigatório antes de qualquer sinal de compra)
 └── shared/                     # código transversal
     ├── exception/              # exceções de domínio → status HTTP
     ├── security/SecurityConfig.java

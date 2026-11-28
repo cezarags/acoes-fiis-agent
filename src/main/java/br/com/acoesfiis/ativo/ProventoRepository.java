@@ -9,4 +9,6 @@ interface ProventoRepository extends JpaRepository<Provento, Long> {
     boolean existsByAtivoAndTipoAndDataCom(Ativo ativo, TipoProvento tipo, LocalDate dataCom);
 
     List<Provento> findByAtivoOrderByDataComDesc(Ativo ativo);
+
+    List<Provento> findByAtivoAndDataComGreaterThanEqualOrderByDataComAsc(Ativo ativo, LocalDate desde);
 }
