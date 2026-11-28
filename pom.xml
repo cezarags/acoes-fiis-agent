@@ -56,6 +56,13 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- E-mail (JavaMailSender sobre SMTP): segundo canal de alertas. O Spring Boot só
+             cria o JavaMailSender quando spring.mail.host está definido. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Versionamento do schema do banco -->
         <dependency>
             <groupId>org.flywaydb</groupId>
