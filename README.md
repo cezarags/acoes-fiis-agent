@@ -63,19 +63,30 @@ O módulo `coleta` busca dados de mercado em fontes públicas e grava no banco, 
 |---|---|---|
 | Cotações intradiárias | a cada 15 min, 10h às 18h, dias úteis | `cotacao_intradiaria` |
 | Fechamento diário | 19h, dias úteis (últimos 7 dias, idempotente) | `cotacao` |
-| Proventos | todo dia, 7h | `provento` |
-| Indicadores | sábado, 8h (só ações) | `indicador_fundamentalista` |
+| Proventos (ações e FIIs) | todo dia, 7h | `provento` |
+| Indicadores macro | todo dia, 7h30 | `indicador_macro` |
+| Indicadores de ações | sábado, 8h | `indicador_fundamentalista` |
+| Indicadores de FIIs (VP por cota) | sábado, 8h30 | `indicador_fii` |
+| Demonstrativos anuais | sábado, 9h | `demonstrativo_anual` |
+| Câmbio | 13h30, dias úteis | `cotacao_cambio` |
 
-Os jobs ficam **desligados por padrão**. Para ligar:
+Rotas usadas, lotes e o que cada plano cobre: [ADR 0006](docs/adr/0006-brapi-v2-em-lote.md).
+
+### Onde fica o token da brapi
+
+Crie o token em [brapi.dev/dashboard](https://brapi.dev/dashboard) e guarde **só** na variável de ambiente `BRAPI_TOKEN` (também aceitamos `BRAPI_API_KEY`, o nome dos SDKs oficiais). Nunca no código, no `application.yml`, no frontend ou no Git. Ele vai no cabeçalho `Authorization: Bearer`.
 
 ```bash
+cp .env.example .env            # o .env está no .gitignore
+# edite o .env: BRAPI_TOKEN=... e BRAPI_ATIVOS_POR_REQUISICAO (1 no gratuito, 10 no Startup, 20 no Pro)
+set -a; source .env; set +a     # o Spring não lê o .env sozinho
 export COLETA_AGENDAMENTO=true
-export BRAPI_TOKEN='<token gratuito da brapi>'   # sem token, só PETR4, VALE3, MGLU3 e ITUB4
-export COLETA_FERIADOS='2026-12-24,2026-12-25,2026-12-31'
 ./mvnw spring-boot:run
 ```
 
-No plano gratuito da brapi, **proventos não estão incluídos**: o job registra no log que o plano recusou e para, sem gastar cota.
+Para conferir o token sem subir a aplicação: `scripts/testar-brapi.sh` (consulta PETR4 e VALE3 em cada rota e mostra o status HTTP).
+
+No plano gratuito, **proventos, demonstrativos, câmbio e macro não estão incluídos**: o job registra no log que o plano recusou (HTTP 403) e para, sem gastar cota.
 
 ## API
 
