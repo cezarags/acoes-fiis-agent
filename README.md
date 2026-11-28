@@ -55,6 +55,28 @@ Se alguma dessas variáveis faltar, a aplicação **falha ao subir** de propósi
 
 Os testes sobem um PostgreSQL real em Docker (Testcontainers), então o Docker precisa estar rodando.
 
+## Coleta automática de dados
+
+O módulo `coleta` busca dados de mercado em fontes públicas e grava no banco, sempre com a coluna `fonte`. A fonte inicial é a [brapi.dev](https://brapi.dev) (ver [ADR 0003](docs/adr/0003-fonte-de-dados-de-mercado.md)).
+
+| Job | Quando (America/Sao_Paulo) | Onde grava |
+|---|---|---|
+| Cotações intradiárias | a cada 15 min, 10h às 18h, dias úteis | `cotacao_intradiaria` |
+| Fechamento diário | 19h, dias úteis (últimos 7 dias, idempotente) | `cotacao` |
+| Proventos | todo dia, 7h | `provento` |
+| Indicadores | sábado, 8h (só ações) | `indicador_fundamentalista` |
+
+Os jobs ficam **desligados por padrão**. Para ligar:
+
+```bash
+export COLETA_AGENDAMENTO=true
+export BRAPI_TOKEN='<token gratuito da brapi>'   # sem token, só PETR4, VALE3, MGLU3 e ITUB4
+export COLETA_FERIADOS='2026-12-24,2026-12-25,2026-12-31'
+./mvnw spring-boot:run
+```
+
+No plano gratuito da brapi, **proventos não estão incluídos**: o job registra no log que o plano recusou e para, sem gastar cota.
+
 ## API
 
 Todos os endpoints em `/api` exigem HTTP Basic (`-u admin:local-dev-password` no profile local).
