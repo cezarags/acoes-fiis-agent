@@ -13,7 +13,8 @@ import org.springframework.scheduling.annotation.Scheduled;
  *
  * <p>O agendador do Spring usa <b>uma única thread</b> por padrão: dois jobs nunca rodam
  * ao mesmo tempo. Aqui isso é desejável, porque a brapi gratuita aceita uma requisição
- * por vez. O custo é que um job lento atrasa o seguinte.
+ * por vez. O custo é que um job lento atrasa o seguinte. Por isso os jobs de sábado têm
+ * horários espaçados.
  *
  * <p>Atenção para o futuro: se a aplicação rodar em duas instâncias, os dois agendadores
  * disparam. Aí será preciso um lock distribuído (ex.: ShedLock, usando o próprio Postgres).
@@ -50,5 +51,29 @@ class ColetaAgendada {
     @Scheduled(cron = "${coleta.cron.indicadores:0 0 8 * * SAT}", zone = FUSO)
     void indicadores() {
         coleta.coletarIndicadores();
+    }
+
+    /** Sábado 8h30: o informe mensal dos FIIs sai uma vez por mês; semanal basta. */
+    @Scheduled(cron = "${coleta.cron.indicadores-fii:0 30 8 * * SAT}", zone = FUSO)
+    void indicadoresDeFii() {
+        coleta.coletarIndicadoresDeFii();
+    }
+
+    /** Sábado 9h: DRE e balanço anuais. Mudam uma vez por ano, mas a data de divulgação varia. */
+    @Scheduled(cron = "${coleta.cron.demonstrativos:0 0 9 * * SAT}", zone = FUSO)
+    void demonstrativos() {
+        coleta.coletarDemonstrativos();
+    }
+
+    /** 13h30 dos dias úteis: a PTAX do dia é fechada pelo Banco Central por volta das 13h. */
+    @Scheduled(cron = "${coleta.cron.cambio:0 30 13 * * MON-FRI}", zone = FUSO)
+    void cambio() {
+        coleta.coletarCambio();
+    }
+
+    /** 7h30 todo dia: Selic e CDI são diários; IPCA sai uma vez por mês. */
+    @Scheduled(cron = "${coleta.cron.macro:0 30 7 * * *}", zone = FUSO)
+    void indicadoresMacro() {
+        coleta.coletarIndicadoresMacro();
     }
 }

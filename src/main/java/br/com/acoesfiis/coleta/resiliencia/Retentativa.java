@@ -18,8 +18,9 @@ import org.slf4j.LoggerFactory;
  *       mesmo ritmo piora a sobrecarga. Esperar cada vez mais dá tempo de ela se recuperar.</li>
  *   <li><b>Jitter</b> (um pouco de aleatoriedade): sem ele, vários clientes que falharam
  *       juntos voltam juntos, todos no mesmo segundo ("thundering herd").</li>
- *   <li><b>Retry-After</b>: se a fonte disse quanto esperar (HTTP 429), obedecemos, com
- *       um teto para um valor absurdo não travar a coleta inteira.</li>
+ *   <li><b>Retry-After</b>: se a fonte disse quanto esperar (HTTP 429), obedecemos. Se ela
+ *       pedir mais do que a nossa espera máxima, desistimos na hora em vez de travar a
+ *       coleta inteira dormindo.</li>
  * </ul>
  *
  * <p>Falhas permanentes são relançadas na hora, sem gastar tentativas.
@@ -55,7 +56,7 @@ public class Retentativa {
             try {
                 return chamada.get();
             } catch (FalhaNoProvedorException falha) {
-                if (!falha.temporaria() || tentativa >= maximoDeTentativas) {
+                if (!falha.temporaria() || tentativa >= maximoDeTentativas || pedeEsperaLongaDemais(falha)) {
                     throw falha;
                 }
                 Duration pausa = pausaAntesDaTentativa(tentativa + 1, falha);
@@ -64,6 +65,17 @@ public class Retentativa {
                 espera.esperar(pausa);
             }
         }
+    }
+
+    /**
+     * Um 429 com {@code Retry-After} maior que a nossa espera máxima (ex.: "volte em 1
+     * hora", porque a cota do mês acabou) não deve ser repetido daqui a 30 s: a fonte já
+     * avisou que vai recusar. Desistimos na hora e quem chama decide (a coleta interrompe
+     * o job, em vez de gastar mais requisições recusadas nos outros ativos).
+     */
+    private boolean pedeEsperaLongaDemais(FalhaNoProvedorException falha) {
+        return falha instanceof LimiteDeRequisicoesException limite
+            && limite.aguardar().map(aguardar -> aguardar.compareTo(esperaMaxima) > 0).orElse(false);
     }
 
     /** Pausa antes da tentativa {@code proxima} (2, 3, ...). */

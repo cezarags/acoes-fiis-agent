@@ -41,8 +41,11 @@ class IndicadorFii {
      * Peso do maior imóvel, inquilino ou devedor, em % da receita ou do patrimônio.
      * É o nosso indicador objetivo de "qualidade/risco da carteira": quanto mais
      * concentrado, mais um único problema derruba o fundo inteiro.
+     *
+     * <p>Opcional desde a V7: a coleta automática (brapi) traz o VP por cota, mas não traz
+     * esse dado. Nulo = "esta fonte não informou", e o critério procura outro relatório.
      */
-    @Column(name = "maior_exposicao_percentual", nullable = false, updatable = false)
+    @Column(name = "maior_exposicao_percentual", updatable = false)
     private BigDecimal maiorExposicaoPercentual;
 
     @Column(nullable = false, updatable = false)
@@ -57,7 +60,7 @@ class IndicadorFii {
         this.dataReferencia = Objects.requireNonNull(dataReferencia, "dataReferencia");
         this.valorPatrimonialPorCota = Objects.requireNonNull(valorPatrimonialPorCota, "valorPatrimonialPorCota");
         this.vacanciaFisicaPercentual = vacanciaFisicaPercentual;
-        this.maiorExposicaoPercentual = Objects.requireNonNull(maiorExposicaoPercentual, "maiorExposicaoPercentual");
+        this.maiorExposicaoPercentual = maiorExposicaoPercentual;
         this.fonte = Objects.requireNonNull(fonte, "fonte");
         if (valorPatrimonialPorCota.signum() <= 0) {
             throw new RegraDeNegocioException("O valor patrimonial por cota deve ser positivo.");
@@ -76,8 +79,8 @@ class IndicadorFii {
         return Optional.ofNullable(vacanciaFisicaPercentual);
     }
 
-    BigDecimal getMaiorExposicaoPercentual() {
-        return maiorExposicaoPercentual;
+    Optional<BigDecimal> getMaiorExposicaoPercentual() {
+        return Optional.ofNullable(maiorExposicaoPercentual);
     }
 
     String getFonte() {

@@ -89,4 +89,19 @@ class RetentativaTest {
         assertThat(r.pausaAntesDaTentativa(2, new LimiteDeRequisicoesException("429", Duration.ofHours(1))))
             .isEqualTo(Duration.ofSeconds(10));
     }
+
+    @Test
+    void retryAfterMaiorQueOTetoDesisteNaHora() {
+        AtomicInteger chamadas = new AtomicInteger();
+
+        // "Volte em 1 hora" (cota do mês esgotada): esperar 10 s e tentar de novo só gasta
+        // mais uma requisição recusada. Desistimos e deixamos a coleta interromper o job.
+        assertThatThrownBy(() -> retentativa(3, 0).executar("x", () -> {
+            chamadas.incrementAndGet();
+            throw new LimiteDeRequisicoesException("429", Duration.ofHours(1));
+        })).isInstanceOf(LimiteDeRequisicoesException.class);
+
+        assertThat(chamadas).hasValue(1);
+        assertThat(esperas).isEmpty();
+    }
 }

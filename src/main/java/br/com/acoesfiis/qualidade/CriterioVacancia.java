@@ -43,7 +43,9 @@ class CriterioVacancia implements CriterioDeQualidade {
         if (!tipoFii.get().temImoveisFisicos()) {
             return naoAplicavel("FII do tipo %s não tem imóveis físicos.".formatted(tipoFii.get()));
         }
-        return switch (dados.indicadorFiiRecente(regras.fiis().idadeMaximaDosIndicadoresEmDias())) {
+        int idadeMaxima = regras.fiis().idadeMaximaDosIndicadoresEmDias();
+        return switch (dados.indicadorFiiRecenteCom(idadeMaxima, i -> i.getVacanciaFisicaPercentual().isPresent(),
+                "dado de vacância física do FII")) {
             case Indisponivel<IndicadorFii>(var motivo) -> insuficiente(motivo);
             case Disponivel<IndicadorFii>(var indicador) -> avaliar(indicador);
         };

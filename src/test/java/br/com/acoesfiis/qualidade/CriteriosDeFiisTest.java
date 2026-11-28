@@ -126,6 +126,30 @@ class CriteriosDeFiisTest {
 
             assertThat(criterio.avaliar(dados).situacao()).isEqualTo(Situacao.REPROVADO);
         }
+
+        @Test
+        void usaORelatorioMaisRecenteQueTemOConcentracao() {
+            // Outubro veio da coleta automática (só VP); setembro foi cadastrado à mão.
+            var outubroColetado = indicadorFii(HOJE.minusDays(20), null, null);
+            var setembroManual = indicadorFii(HOJE.minusDays(50), "5", "20");
+
+            ResultadoDoCriterio resultado = criterio.avaliar(
+                fii(TipoFii.TIJOLO, List.of(outubroColetado, setembroManual), cotacao("100"), List.of()));
+
+            assertThat(resultado.situacao()).isEqualTo(Situacao.APROVADO);
+            assertThat(resultado.motivo()).contains(HOJE.minusDays(50).toString());
+        }
+
+        @Test
+        void soColetaAutomaticaSemConcentracaoEhDadoInsuficiente() {
+            var dados = fii(TipoFii.TIJOLO, indicadorFii(null, null), cotacao("100"), List.of());
+
+            ResultadoDoCriterio resultado = criterio.avaliar(dados);
+
+            // O filtro é obrigatório: sem medir a concentração, o FII não é aprovado.
+            assertThat(resultado.situacao()).isEqualTo(Situacao.DADOS_INSUFICIENTES);
+            assertThat(resultado.motivo()).contains("concentração");
+        }
     }
 
     @Nested
