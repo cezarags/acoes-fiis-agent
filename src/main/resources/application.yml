@@ -92,3 +92,31 @@ coleta:
     tentativas: 3
     espera-inicial: 1s
     espera-maxima: 30s
+
+# Preço-teto e oportunidades (ver RegrasDePrecoTeto.java). Percentuais em pontos: 6 = 6%.
+# Política de investimento, não verdade universal: ajuste à sua estratégia.
+preco-teto:
+  acoes:
+    # Bazin: o teto é o preço em que o dividendo médio rende este yield.
+    yield-minimo-percentual: 6
+    anos-na-media-de-dividendos: 5
+    # Graham: 22,5 = P/L máximo 15 x P/VP máximo 1,5.
+    multiplicador-de-graham: 22.5
+    # LPA/VPA chegam pela coleta semanal; mais velhos que isto não são usados.
+    idade-maxima-dos-indicadores-em-dias: 30
+    margem-minima-percentual: 10
+  fiis:
+    # 1.00 = pagar no máximo o valor patrimonial da cota.
+    preco-sobre-valor-patrimonial-maximo: 1.00
+    idade-maxima-do-valor-patrimonial-em-dias: 120
+    margem-minima-percentual: 5
+  oportunidade:
+    # 4 dias cobre sexta -> segunda com folga para um feriado.
+    idade-maxima-da-cotacao-em-dias: 4
+    idade-maxima-do-preco-teto-em-dias: 4
+  agendamento:
+    # Desligado por padrão, como a coleta. Ligue com PRECO_TETO_AGENDAMENTO=true.
+    habilitado: ${PRECO_TETO_AGENDAMENTO:false}
+    # Cron do Spring (segundo minuto hora dia mês dia-da-semana), fuso America/Sao_Paulo.
+    recalculo-cron: "0 0 20 * * MON-FRI"
+    verificacao-cron: "0 5/15 10-18 * * MON-FRI"

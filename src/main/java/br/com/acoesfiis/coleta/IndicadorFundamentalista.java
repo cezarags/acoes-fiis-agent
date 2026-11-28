@@ -88,6 +88,14 @@ class IndicadorFundamentalista {
         return precoLucro;
     }
 
+    BigDecimal getValorPatrimonialPorAcao() {
+        return valorPatrimonialPorAcao;
+    }
+
+    BigDecimal getLucroPorAcao() {
+        return lucroPorAcao;
+    }
+
     BigDecimal getDividendYield() {
         return dividendYield;
     }
