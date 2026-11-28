@@ -1,7 +1,11 @@
-# Ambiente local: PostgreSQL para desenvolvimento.
-#   docker compose up -d      -> sobe o banco
-#   docker compose down       -> para (os dados ficam no volume)
-#   docker compose down -v    -> para e APAGA os dados
+# Sistema inteiro com um comando (só precisa do Docker instalado):
+#   docker compose up --build -d   -> compila a API, sobe o banco e depois a API
+#   docker compose logs -f api     -> acompanha os logs da API
+#   docker compose down            -> para tudo (os dados ficam no volume)
+#   docker compose down -v         -> para e APAGA os dados
+#
+# Variáveis (BRAPI_TOKEN, senhas, jobs) vêm do arquivo .env, que não vai para o Git.
+# Sem .env, tudo funciona com os valores padrão.
 services:
   postgres:
     image: postgres:17-alpine
@@ -19,6 +23,33 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    build: .
+    image: acoes-fiis-agent:local
+    container_name: acoesfiis-api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Dentro da rede do compose o banco é o serviço "postgres", não "localhost"
+      # (localhost dentro do container é o próprio container da API).
+      # Estes valores vencem os do .env, que continuam valendo para rodar com ./mvnw.
+      DB_HOST: postgres
+      DB_PORT: 5432
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        # Espera o healthcheck do banco passar, não só o container existir.
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 3s
+      start_period: 40s
+      retries: 5
+    restart: unless-stopped
 
 volumes:
   postgres-data:
