@@ -103,6 +103,9 @@ Todos os endpoints em `/api` exigem HTTP Basic (`-u admin:local-dev-password` no
 | GET | `/api/ativos/{ticker}/oportunidade` | Compara cotação atual e teto, sem gravar (422 se reprovado) |
 | POST | `/api/oportunidades/verificacao` | Verifica todos os aprovados e registra as oportunidades |
 | GET | `/api/oportunidades?desde=AAAA-MM-DD` | Oportunidades registradas (padrão: últimos 30 dias) |
+| GET | `/api/alertas` | Últimos 50 alertas (enviados, falhos e suprimidos, com o motivo) |
+| GET | `/api/alertas/canais` | Canais de alerta ligados nesta instância |
+| POST | `/api/alertas/teste` | Manda uma mensagem de teste por cada canal ligado |
 
 Exemplo:
 
@@ -127,6 +130,27 @@ Só ativos **aprovados** no filtro de qualidade têm preço-teto e podem virar o
 
 Também desligados por padrão: `export PRECO_TETO_AGENDAMENTO=true`.
 
+### Alertas de oportunidade (Telegram e e-mail)
+
+Quando um ativo aprovado vira oportunidade pela primeira vez no pregão, o módulo `alerta` envia uma mensagem com cotação, preço-teto, margem de segurança, o resumo do filtro de qualidade e, em destaque, os alertas de risco (como controle estatal). Cada ativo é alertado no máximo uma vez por pregão e por canal, e depois fica em silêncio por `ALERTAS_INTERVALO_MINIMO` (padrão 72h). Tudo fica registrado em `alerta_enviado`. Detalhes em [docs/adr/0005-alertas-de-oportunidade.md](docs/adr/0005-alertas-de-oportunidade.md).
+
+Os dois canais nascem **desligados**. Para o Telegram:
+
+1. No Telegram, abra uma conversa com **@BotFather**, envie `/newbot`, escolha um nome e um usuário terminado em `bot`. Ele responde com o **token** (algo como `123456789:AAE...`). Trate-o como senha.
+2. Abra a conversa com o seu bot novo e mande qualquer mensagem (ex.: `oi`). Sem isso o bot não pode falar com você.
+3. Descubra o **chat id** abrindo no navegador `https://api.telegram.org/bot<TOKEN>/getUpdates` e procurando `"chat":{"id":...}`. Para um grupo, adicione o bot ao grupo, mande uma mensagem lá e repita (o id de grupo é negativo).
+4. Ligue o canal e teste:
+
+```bash
+export TELEGRAM_HABILITADO=true
+export TELEGRAM_BOT_TOKEN='<token do BotFather>'
+export TELEGRAM_CHAT_ID='<chat id>'
+./mvnw spring-boot:run
+curl -u admin:local-dev-password -X POST http://localhost:8080/api/alertas/teste
+```
+
+Para o e-mail, `EMAIL_HABILITADO=true`, `EMAIL_REMETENTE`, `EMAIL_DESTINATARIOS` (separados por vírgula) e o SMTP em `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME` e `SPRING_MAIL_PASSWORD` (no Gmail, use uma *senha de app*). Veja o `.env.example`.
+
 Erros seguem o formato Problem Details (RFC 9457): `400` dado inválido, `404` não encontrado, `409` conflito/duplicado, `422` regra de negócio violada.
 
 ## Estrutura
@@ -139,6 +163,7 @@ src/main/java/br/com/acoesfiis/
 ├── qualidade/                  # filtro de qualidade (obrigatório antes de qualquer sinal de compra)
 ├── coleta/                     # coleta automática de dados de mercado
 ├── precoteto/                  # preço-teto (Bazin, Graham, P/VP) e oportunidades de compra
+├── alerta/                     # alertas de oportunidade (Telegram, e-mail)
 └── shared/                     # código transversal
     ├── exception/              # exceções de domínio → status HTTP
     ├── security/SecurityConfig.java
