@@ -97,6 +97,12 @@ Todos os endpoints em `/api` exigem HTTP Basic (`-u admin:local-dev-password` no
 | POST | `/api/ativos/{ticker}/indicadores-fii` | Registra VP, vacância e concentração de um FII |
 | GET | `/api/ativos/{ticker}/qualidade` | Roda o filtro de qualidade e explica cada critério |
 | GET | `/api/qualidade` | Roda o filtro para todos os ativos |
+| GET | `/api/ativos/{ticker}/preco-teto` | Calcula o preço-teto agora, com a memória de cada método (422 se reprovado) |
+| GET | `/api/precos-teto` | Último teto gravado de cada ativo |
+| POST | `/api/precos-teto/recalculo` | Recalcula e grava os tetos dos ativos aprovados (o que o job das 20h faz) |
+| GET | `/api/ativos/{ticker}/oportunidade` | Compara cotação atual e teto, sem gravar (422 se reprovado) |
+| POST | `/api/oportunidades/verificacao` | Verifica todos os aprovados e registra as oportunidades |
+| GET | `/api/oportunidades?desde=AAAA-MM-DD` | Oportunidades registradas (padrão: últimos 30 dias) |
 
 Exemplo:
 
@@ -110,6 +116,17 @@ curl -u admin:local-dev-password -H 'Content-Type: application/json' \
 
 Todo sinal de compra futuro passa antes pelo filtro de qualidade. Um ativo é aprovado só se **nenhum** critério for `REPROVADO` ou `DADOS_INSUFICIENTES` (falta de dado reprova). Controle estatal aparece como `ALERTA`. Os limites ficam em `application.yml`, no bloco `qualidade:`. Veja [docs/adr/0002-filtro-de-qualidade.md](docs/adr/0002-filtro-de-qualidade.md).
 
+### Preço-teto e oportunidades
+
+Só ativos **aprovados** no filtro de qualidade têm preço-teto e podem virar oportunidade. Métodos: Bazin (dividendo médio de 5 anos / 6%) e Graham (raiz de 22,5 x LPA x VPA) para ações, com o **menor** dos dois adotado; P/VP (VP por cota x 1,00) para FIIs. Oportunidade = preço abaixo do teto com margem de segurança mínima (10% ações, 5% FIIs). Parâmetros no bloco `preco-teto:` do `application.yml`; detalhes em [docs/adr/0004-preco-teto-e-oportunidades.md](docs/adr/0004-preco-teto-e-oportunidades.md).
+
+| Job | Quando (America/Sao_Paulo) | O que faz |
+|---|---|---|
+| Recálculo de preços-teto | 20h, dias úteis | grava `preco_teto` dos aprovados |
+| Verificação de oportunidades | a cada 15 min, 10h05 às 18h50, dias úteis | grava `oportunidade` (uma por ativo por pregão) |
+
+Também desligados por padrão: `export PRECO_TETO_AGENDAMENTO=true`.
+
 Erros seguem o formato Problem Details (RFC 9457): `400` dado inválido, `404` não encontrado, `409` conflito/duplicado, `422` regra de negócio violada.
 
 ## Estrutura
@@ -120,6 +137,8 @@ src/main/java/br/com/acoesfiis/
 ├── ativo/                      # catálogo de ativos, cotações e proventos
 ├── carteira/                   # carteira e posições (preço médio)
 ├── qualidade/                  # filtro de qualidade (obrigatório antes de qualquer sinal de compra)
+├── coleta/                     # coleta automática de dados de mercado
+├── precoteto/                  # preço-teto (Bazin, Graham, P/VP) e oportunidades de compra
 └── shared/                     # código transversal
     ├── exception/              # exceções de domínio → status HTTP
     ├── security/SecurityConfig.java
