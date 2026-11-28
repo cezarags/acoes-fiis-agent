@@ -22,6 +22,18 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+  # E-mail dos alertas. O JavaMailSender só é criado quando SPRING_MAIL_HOST está definido
+  # (o Spring lê a variável sozinho); SPRING_MAIL_PORT, SPRING_MAIL_USERNAME e
+  # SPRING_MAIL_PASSWORD completam o login. Timeouts explícitos para um SMTP mudo não
+  # travar a fila de alertas.
+  mail:
+    properties:
+      "[mail.smtp.auth]": true
+      "[mail.smtp.starttls.enable]": true
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 10000
+      "[mail.smtp.writetimeout]": 10000
+
   security:
     user:
       name: ${APP_USER:admin}
@@ -33,6 +45,10 @@ management:
       exposure:
         # Exponha só o necessário. Endpoints como /env e /heapdump vazam informação sensível.
         include: health,info
+  health:
+    # Um SMTP fora do ar não deixa a aplicação "doente": os alertas têm retry próprio.
+    mail:
+      enabled: false
   endpoint:
     health:
       # Detalhes (ex.: status do banco) só para usuários autenticados.
@@ -120,3 +136,29 @@ preco-teto:
     # Cron do Spring (segundo minuto hora dia mês dia-da-semana), fuso America/Sao_Paulo.
     recalculo-cron: "0 0 20 * * MON-FRI"
     verificacao-cron: "0 5/15 10-18 * * MON-FRI"
+
+# ---------------------------------------------------------------- alertas
+# Avisos de oportunidade (ver AlertaProperties.java). Os dois canais nascem desligados.
+# Tokens, chat id e destinatários vêm SEMPRE de variáveis de ambiente.
+alertas:
+  # Envia numa fila própria, para um Telegram lento não atrasar o job de oportunidades.
+  assincrono: true
+  # Depois de alertar um ativo, não alerta o mesmo ativo de novo neste período (por canal).
+  intervalo-minimo-por-ativo: ${ALERTAS_INTERVALO_MINIMO:72h}
+  tentativas: 3
+  espera-inicial: 2s
+  espera-maxima: 30s
+  capacidade-da-fila: 500
+  telegram:
+    habilitado: ${TELEGRAM_HABILITADO:false}
+    url-base: https://api.telegram.org
+    token: ${TELEGRAM_BOT_TOKEN:}
+    chat-id: ${TELEGRAM_CHAT_ID:}
+    timeout-conexao: 5s
+    timeout-leitura: 10s
+  email:
+    habilitado: ${EMAIL_HABILITADO:false}
+    remetente: ${EMAIL_REMETENTE:}
+    # Separados por vírgula: voce@exemplo.com,outra@exemplo.com
+    destinatarios: ${EMAIL_DESTINATARIOS:}
+

@@ -1,6 +1,8 @@
 package br.com.acoesfiis.precoteto;
 
 import br.com.acoesfiis.qualidade.AtivoAprovado;
+import br.com.acoesfiis.qualidade.ResultadoDoCriterio;
+import br.com.acoesfiis.qualidade.Situacao;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -50,7 +52,7 @@ class OportunidadeService {
     /**
      * Avalia e, se for oportunidade, registra (uma por ativo por pregão). Na primeira vez
      * do pregão publica {@link OportunidadeDetectada}; nas seguintes só atualiza o preço,
-     * para o futuro módulo de alertas não disparar a cada 15 minutos.
+     * para o módulo de alertas não disparar a cada 15 minutos.
      */
     @Transactional
     AvaliacaoDeOportunidade verificar(AtivoAprovado ativo) {
@@ -64,11 +66,18 @@ class OportunidadeService {
                 () -> {
                     repository.save(new Oportunidade(ativo, avaliacao, relogio.instant()));
                     log.info("Oportunidade: {}", avaliacao.motivo());
-                    eventos.publishEvent(new OportunidadeDetectada(avaliacao.ticker(), avaliacao.dataPregao(),
-                        avaliacao.preco(), avaliacao.precoTeto(), avaliacao.metodo(), avaliacao.margemPercentual(),
-                        avaliacao.alertas()));
+                    eventos.publishEvent(new OportunidadeDetectada(avaliacao.ticker(), ativo.avaliacao().tipo(),
+                        avaliacao.dataPregao(), avaliacao.preco(), avaliacao.precoTeto(), avaliacao.metodo(),
+                        avaliacao.margemPercentual(), avaliacao.alertas(), criteriosAprovados(ativo)));
                 });
         return avaliacao;
+    }
+
+    private static List<String> criteriosAprovados(AtivoAprovado ativo) {
+        return ativo.avaliacao().criterios().stream()
+            .filter(criterio -> criterio.situacao() == Situacao.APROVADO)
+            .map(ResultadoDoCriterio::descricao)
+            .toList();
     }
 
     List<Oportunidade> listarDesde(LocalDate desde) {

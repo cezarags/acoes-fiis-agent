@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.com.acoesfiis.TestcontainersConfiguration;
+import br.com.acoesfiis.ativo.TipoAtivo;
 import br.com.acoesfiis.support.LimpezaDoBanco;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -26,6 +27,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -44,7 +47,11 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 @WithMockUser
+@RecordApplicationEvents
 class PrecoTetoApiTest {
+
+    @Autowired
+    private ApplicationEvents eventosPublicados;
 
     @Autowired
     private MockMvc mockMvc;
@@ -138,6 +145,15 @@ class PrecoTetoApiTest {
 
         mockMvc.perform(get("/api/oportunidades"))
             .andExpect(jsonPath("$[0].alertas", hasSize(1)));
+
+        // O evento leva para os alertas o tipo, o alerta estatal e o resumo do filtro.
+        Assertions.assertThat(eventosPublicados.stream(OportunidadeDetectada.class)).singleElement()
+            .satisfies(evento -> {
+                Assertions.assertThat(evento.ticker()).isEqualTo("BBAS3");
+                Assertions.assertThat(evento.tipo()).isEqualTo(TipoAtivo.ACAO);
+                Assertions.assertThat(evento.alertas()).singleElement().asString().contains("governo");
+                Assertions.assertThat(evento.criteriosAprovados()).isNotEmpty();
+            });
     }
 
     @Test
