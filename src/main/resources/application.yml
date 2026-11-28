@@ -39,3 +39,26 @@ management:
       show-details: when-authorized
       probes:
         enabled: true
+
+# ---------------------------------------------------------------- coleta de dados
+coleta:
+  # Liga os jobs agendados. Desligado por padrão: ligue com COLETA_AGENDAMENTO=true
+  # onde a aplicação deve coletar de verdade (nos testes ele fica desligado).
+  agendamento-habilitado: ${COLETA_AGENDAMENTO:false}
+  # Feriados da B3 (dias úteis sem pregão), formato AAAA-MM-DD, separados por vírgula.
+  # Confira o calendário oficial em b3.com.br a cada ano.
+  feriados: ${COLETA_FERIADOS:}
+  # Horários (cron do Spring, fuso America/Sao_Paulo). Os padrões estão em ColetaAgendada.
+  # cron:
+  #   cotacoes: "0 0/15 10-18 * * MON-FRI"
+  brapi:
+    url-base: https://brapi.dev
+    # Sem token só funcionam PETR4, VALE3, MGLU3 e ITUB4. Crie um grátis em brapi.dev.
+    token: ${BRAPI_TOKEN:}
+    timeout-conexao: 5s
+    timeout-leitura: 15s
+    # Abaixo do limite da fonte, de propósito. Plano gratuito: 15 mil requisições/mês.
+    requisicoes-por-minuto: 20
+    tentativas: 3
+    espera-inicial: 1s
+    espera-maxima: 30s
