@@ -1,0 +1,41 @@
+# Configuração comum a todos os ambientes.
+# O que muda por ambiente (URL do banco, credenciais) fica em application-<profile>.yml
+# e sempre vem de variáveis de ambiente, nunca escrito no código.
+
+spring:
+  application:
+    name: acoes-fiis-agent
+  profiles:
+    # Sem SPRING_PROFILES_ACTIVE, a aplicação sobe apontando para o Postgres do Docker Compose.
+    default: local
+
+  jpa:
+    # O schema é responsabilidade do Flyway. O Hibernate só VALIDA se as entidades batem
+    # com as tabelas; ele nunca cria ou altera nada sozinho.
+    hibernate:
+      ddl-auto: validate
+    # Desliga o "Open Session in View": evita consultas escondidas na camada web
+    # e conexões presas durante toda a requisição.
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  security:
+    user:
+      name: ${APP_USER:admin}
+      # A senha é definida em cada profile (application-<profile>.yml).
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Exponha só o necessário. Endpoints como /env e /heapdump vazam informação sensível.
+        include: health,info
+  endpoint:
+    health:
+      # Detalhes (ex.: status do banco) só para usuários autenticados.
+      show-details: when-authorized
+      probes:
+        enabled: true
