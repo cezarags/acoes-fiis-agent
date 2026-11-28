@@ -1,0 +1,11 @@
+# Profile "local": Postgres rodando via docker-compose.yml.
+# Os valores padrão batem com os do docker-compose.yml para funcionar sem configuração.
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:acoesfiis}
+    username: ${DB_USER:acoesfiis}
+    password: ${DB_PASSWORD:acoesfiis}
+  security:
+    user:
+      password: ${APP_PASSWORD:local-dev-password}

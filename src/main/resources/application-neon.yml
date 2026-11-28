@@ -1,0 +1,21 @@
+# Profile "neon": Postgres gerenciado (Neon). Ative com SPRING_PROFILES_ACTIVE=neon.
+# Todas as credenciais vêm do ambiente; não há valores padrão para não mascarar
+# uma configuração esquecida.
+#
+# Exemplo de NEON_DATABASE_URL:
+#   jdbc:postgresql://ep-xxxx.sa-east-1.aws.neon.tech/acoesfiis?sslmode=require
+
+spring:
+  datasource:
+    url: ${NEON_DATABASE_URL}
+    username: ${NEON_DATABASE_USER}
+    password: ${NEON_DATABASE_PASSWORD}
+    hikari:
+      # O plano gratuito do Neon limita conexões e "dorme" quando ocioso.
+      # Pool pequeno e timeout maior toleram o tempo de acordar (cold start).
+      maximum-pool-size: 5
+      connection-timeout: 30000
+  security:
+    user:
+      # Obrigatória: se APP_PASSWORD não existir, a aplicação falha ao subir (fail fast).
+      password: ${APP_PASSWORD}
