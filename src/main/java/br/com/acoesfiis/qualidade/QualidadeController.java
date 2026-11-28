@@ -142,7 +142,7 @@ class QualidadeController {
 
         static IndicadorFiiResposta de(IndicadorFii i) {
             return new IndicadorFiiResposta(i.getDataReferencia(), i.getValorPatrimonialPorCota(),
-                i.getVacanciaFisicaPercentual().orElse(null), i.getMaiorExposicaoPercentual(), i.getFonte());
+                i.getVacanciaFisicaPercentual().orElse(null), i.getMaiorExposicaoPercentual().orElse(null), i.getFonte());
         }
     }
 }

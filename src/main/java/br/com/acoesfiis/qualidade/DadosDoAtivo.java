@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Tudo o que os critérios precisam saber sobre um ativo, já carregado.
@@ -24,10 +25,14 @@ import java.util.Optional;
  * dados, seriam até 12 consultas por ativo. Aqui o serviço carrega tudo uma vez.
  *
  * @param demonstrativos em qualquer ordem; os métodos abaixo ordenam
+ * @param indicadoresFii os relatórios mais recentes do FII, em qualquer ordem. Mais de um
+ *                       porque cada fonte traz campos diferentes: a coleta automática traz
+ *                       o VP por cota todo mês, mas vacância e concentração podem vir de um
+ *                       relatório gerencial cadastrado à mão em outra data.
  * @param hoje           data da avaliação, vinda do {@link java.time.Clock}
  */
 record DadosDoAtivo(AtivoResumo ativo, Optional<PerfilDeAnalise> perfil, List<DemonstrativoAnual> demonstrativos,
-                    Optional<IndicadorFii> indicadorFii, List<ProventoResumo> proventos,
+                    List<IndicadorFii> indicadoresFii, List<ProventoResumo> proventos,
                     Optional<CotacaoResumo> ultimaCotacao, LocalDate hoje) {
 
     static final String SEM_PERFIL = "Perfil de análise não cadastrado (setor e segmento para ações, "
@@ -36,11 +41,13 @@ record DadosDoAtivo(AtivoResumo ativo, Optional<PerfilDeAnalise> perfil, List<De
     DadosDoAtivo {
         Objects.requireNonNull(ativo, "ativo");
         Objects.requireNonNull(perfil, "perfil");
-        Objects.requireNonNull(indicadorFii, "indicadorFii");
         Objects.requireNonNull(ultimaCotacao, "ultimaCotacao");
         Objects.requireNonNull(hoje, "hoje");
         demonstrativos = demonstrativos.stream()
             .sorted(Comparator.comparingInt(DemonstrativoAnual::getAno).reversed())
+            .toList();
+        indicadoresFii = indicadoresFii.stream()
+            .sorted(Comparator.comparing(IndicadorFii::getDataReferencia).reversed())
             .toList();
         proventos = List.copyOf(proventos);
     }
@@ -93,14 +100,29 @@ record DadosDoAtivo(AtivoResumo ativo, Optional<PerfilDeAnalise> perfil, List<De
 
     /** O indicador de FII mais recente, se tiver no máximo {@code idadeMaximaEmDias}. */
     Disponibilidade<IndicadorFii> indicadorFiiRecente(int idadeMaximaEmDias) {
-        if (indicadorFii.isEmpty()) {
-            return new Indisponivel<>("Nenhum indicador do FII (relatório gerencial) cadastrado.");
+        return indicadorFiiRecenteCom(idadeMaximaEmDias, indicador -> true, "indicador do FII (relatório gerencial)");
+    }
+
+    /**
+     * O indicador de FII mais recente que tenha o dado que o critério precisa
+     * ({@code temODado}), se tiver no máximo {@code idadeMaximaEmDias}.
+     *
+     * <p>Exemplo: o relatório de outubro (coleta automática) tem VP, mas não tem
+     * concentração; o de setembro (cadastrado à mão) tem. O critério de concentração usa
+     * o de setembro, e a explicação mostra essa data. Usar o de outubro e dizer "falta
+     * dado" seria errado; copiar a concentração de setembro para outubro seria inventar.
+     */
+    Disponibilidade<IndicadorFii> indicadorFiiRecenteCom(int idadeMaximaEmDias, Predicate<IndicadorFii> temODado,
+                                                        String nomeDoDado) {
+        Optional<IndicadorFii> encontrado = indicadoresFii.stream().filter(temODado).findFirst();
+        if (encontrado.isEmpty()) {
+            return new Indisponivel<>("Nenhum %s cadastrado.".formatted(nomeDoDado));
         }
-        IndicadorFii indicador = indicadorFii.get();
+        IndicadorFii indicador = encontrado.get();
         long idade = ChronoUnit.DAYS.between(indicador.getDataReferencia(), hoje);
         if (idade > idadeMaximaEmDias) {
-            return new Indisponivel<>("Os indicadores mais recentes são de %s (%d dias atrás; máximo %d)."
-                .formatted(indicador.getDataReferencia(), idade, idadeMaximaEmDias));
+            return new Indisponivel<>("O %s mais recente é de %s (%d dias atrás; máximo %d)."
+                .formatted(nomeDoDado, indicador.getDataReferencia(), idade, idadeMaximaEmDias));
         }
         return new Disponivel<>(indicador);
     }

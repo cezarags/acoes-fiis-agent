@@ -105,7 +105,7 @@ final class Cenarios {
 
     static DadosDoAtivo acao(ControleEstatal controle, Optional<PerfilDeAnalise> perfil,
                              List<DemonstrativoAnual> demonstrativos, List<ProventoResumo> proventos) {
-        return new DadosDoAtivo(acao(controle), perfil, demonstrativos, Optional.empty(), proventos,
+        return new DadosDoAtivo(acao(controle), perfil, demonstrativos, List.of(), proventos,
             Optional.empty(), HOJE);
     }
 
@@ -124,8 +124,13 @@ final class Cenarios {
 
     /** VP de R$ 100, vacância 5%, maior exposição 20%, referência de um mês atrás. */
     static IndicadorFii indicadorFii(String vacancia, String exposicao) {
-        return new IndicadorFii(ATIVO_ID, HOJE.minusMonths(1), bd("100"), vacancia == null ? null : bd(vacancia),
-            bd(exposicao), "teste");
+        return indicadorFii(HOJE.minusMonths(1), vacancia, exposicao);
+    }
+
+    /** Como acima, numa data qualquer. Vacância e exposição nulas = "a fonte não informou". */
+    static IndicadorFii indicadorFii(LocalDate data, String vacancia, String exposicao) {
+        return new IndicadorFii(ATIVO_ID, data, bd("100"), vacancia == null ? null : bd(vacancia),
+            exposicao == null ? null : bd(exposicao), "teste");
     }
 
     /** Rendimento em cada um dos {@code meses} meses fechados anteriores a HOJE. */
@@ -146,8 +151,13 @@ final class Cenarios {
 
     static DadosDoAtivo fii(TipoFii tipo, IndicadorFii indicador, CotacaoResumo cotacao,
                             List<ProventoResumo> rendimentos) {
+        return fii(tipo, indicador == null ? List.of() : List.of(indicador), cotacao, rendimentos);
+    }
+
+    static DadosDoAtivo fii(TipoFii tipo, List<IndicadorFii> indicadores, CotacaoResumo cotacao,
+                            List<ProventoResumo> rendimentos) {
         return new DadosDoAtivo(fii(ControleEstatal.PRIVADO), Optional.of(PerfilDeAnalise.deFii(ATIVO_ID, tipo)),
-            List.of(), Optional.ofNullable(indicador), rendimentos, Optional.ofNullable(cotacao), HOJE);
+            List.of(), indicadores, rendimentos, Optional.ofNullable(cotacao), HOJE);
     }
 
     /** Todos os critérios, na mesma ordem do @Order, como o Spring montaria. */

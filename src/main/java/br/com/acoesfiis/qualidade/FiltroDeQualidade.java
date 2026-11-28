@@ -87,11 +87,11 @@ public class FiltroDeQualidade {
         Optional<PerfilDeAnalise> perfil = perfilRepository.findById(ativo.id());
         DadosDoAtivo dados = switch (ativo.tipo()) {
             case ACAO -> new DadosDoAtivo(ativo, perfil,
-                demonstrativoRepository.findByAtivoIdOrderByAnoDesc(ativo.id()), Optional.empty(),
+                demonstrativoRepository.findByAtivoIdOrderByAnoDesc(ativo.id()), List.of(),
                 mercadoService.proventosDesde(ativo.ticker(), inicioDosProventos(TipoAtivo.ACAO, hoje)),
                 Optional.empty(), hoje);
             case FII -> new DadosDoAtivo(ativo, perfil, List.of(),
-                indicadorFiiRepository.findFirstByAtivoIdOrderByDataReferenciaDesc(ativo.id()),
+                indicadorFiiRepository.findTop12ByAtivoIdOrderByDataReferenciaDesc(ativo.id()),
                 mercadoService.proventosDesde(ativo.ticker(), inicioDosProventos(TipoAtivo.FII, hoje)),
                 mercadoService.ultimaCotacao(ativo.ticker()), hoje);
         };

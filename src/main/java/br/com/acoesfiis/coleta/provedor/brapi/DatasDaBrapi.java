@@ -9,14 +9,17 @@ import java.time.ZoneId;
  *
  * <p>Fuso horário é a armadilha clássica aqui. A brapi publica "dia 01/10" de dois jeitos:
  * <ul>
- *   <li>proventos de ações: {@code "2026-10-01T03:00:00.000Z"}, ou seja, meia-noite de
- *       Brasília escrita em UTC. Convertendo o <i>instante</i> para America/Sao_Paulo,
- *       temos 01/10. Se pegássemos só os 10 primeiros caracteres daria certo também, mas
- *       por acaso;</li>
- *   <li>proventos de FIIs: {@code "2025-12-01 00:00:00+00"}, meia-noite em UTC. Se
- *       convertêssemos esse instante para Brasília, viraria 30/11 às 21h, <b>um dia
- *       antes</b>. Aqui a data correta é a parte de data do texto.</li>
+ *   <li>proventos (de ações e de FIIs): {@code "2026-10-01T03:00:00.000Z"}, ou seja,
+ *       meia-noite de Brasília escrita em UTC. Convertendo o <i>instante</i> para
+ *       America/Sao_Paulo, temos 01/10. Se pegássemos só os 10 primeiros caracteres daria
+ *       certo também, mas por acaso;</li>
+ *   <li>data de referência dos indicadores de FIIs: {@code "2026-10-01 00:00:00+00"},
+ *       meia-noite em UTC. Se convertêssemos esse instante para Brasília, viraria 30/09
+ *       às 21h, <b>um dia antes</b>. Aqui a data correta é a parte de data do texto.</li>
  * </ul>
+ * Conferido em respostas reais em 28/11/2026. A documentação antiga mostrava o segundo
+ * formato também nos proventos de FIIs; por isso aceitamos os dois em qualquer campo.
+ *
  * Errar a data-com por um dia é grave: muda quem tem direito ao provento.
  */
 final class DatasDaBrapi {

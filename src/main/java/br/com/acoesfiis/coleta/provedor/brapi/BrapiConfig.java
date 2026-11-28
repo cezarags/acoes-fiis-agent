@@ -35,6 +35,6 @@ class BrapiConfig {
         LimitadorDeTaxa limitador = new LimitadorDeTaxa(propriedades.requisicoesPorMinuto(), relogio, espera);
 
         RestClient http = BrapiProvedor.criarRestClient(builder.requestFactory(fabrica), propriedades);
-        return new BrapiProvedor(http, retentativa, limitador, relogio);
+        return new BrapiProvedor(http, retentativa, limitador, relogio, propriedades.ativosPorRequisicao());
     }
 }

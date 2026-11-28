@@ -19,4 +19,16 @@ record ResumoDaColeta(String job, int ativos, int gravados, int repetidos, int r
     boolean interrompido() {
         return motivoDaInterrupcao != null;
     }
+
+    /** Junta dois resumos (ex.: proventos de ações + proventos de FIIs) num só. */
+    ResumoDaColeta somar(String nome, ResumoDaColeta outro) {
+        return new ResumoDaColeta(nome, ativos + outro.ativos, gravados + outro.gravados,
+            repetidos + outro.repetidos, rejeitados + outro.rejeitados, falhas + outro.falhas,
+            motivoDaInterrupcao != null ? motivoDaInterrupcao : outro.motivoDaInterrupcao);
+    }
+
+    ResumoDaColeta comRepetidos(int extras) {
+        return new ResumoDaColeta(job, ativos + extras, gravados, repetidos + extras, rejeitados, falhas,
+            motivoDaInterrupcao);
+    }
 }
