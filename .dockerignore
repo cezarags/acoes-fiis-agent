@@ -1,0 +1,10 @@
+# O que NÃO vai para o contexto do build. Menos arquivos = build mais rápido,
+# e o .env (com segredos) nunca chega perto da imagem.
+.env
+.git
+.github
+.idea
+.vscode
+target
+docs
+*.md

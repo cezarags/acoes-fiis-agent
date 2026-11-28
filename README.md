@@ -9,30 +9,71 @@ Plataforma de inteligência financeira para ações e FIIs da B3. Este repositó
 - PostgreSQL 17 + Flyway
 - Testes: JUnit 5, Spring Boot Test, Testcontainers
 
-## Pré-requisitos
+## Rodando só com Docker (recomendado)
 
-- JDK 21
-- Docker (para o banco local e para os testes)
+Você só precisa do **Docker Desktop**. Não precisa instalar Java nem Maven: a compilação acontece dentro de um container.
 
-Não é preciso instalar o Maven: use `./mvnw` (Linux/macOS) ou `mvnw.cmd` (Windows).
+Passo a passo no Mac:
 
-## Rodando localmente
+1. Instale o [Docker Desktop para Mac](https://www.docker.com/products/docker-desktop/) (escolha "Apple Silicon" para M1/M2/M3/M4 ou "Intel") e abra o app. Espere o ícone da baleia na barra de menus parar de animar.
+2. Abra o Terminal na pasta do projeto:
+   ```bash
+   cd ~/caminho/para/acoes-fiis-agent
+   git pull                       # pega a versão mais nova
+   ```
+3. Crie o seu `.env` (é aqui que ficam o token da brapi e as senhas; ele não vai para o Git):
+   ```bash
+   cp .env.example .env
+   open -e .env                   # abre no TextEdit; preencha BRAPI_TOKEN se tiver
+   ```
+4. Suba o banco e a API:
+   ```bash
+   docker compose up --build -d
+   ```
+   A primeira vez demora alguns minutos (baixa as imagens e as dependências do Maven). As próximas são rápidas.
+5. Espere os dois serviços ficarem `healthy`:
+   ```bash
+   docker compose ps
+   ```
+6. Teste:
+   ```bash
+   curl http://localhost:8080/actuator/health
+   # {"status":"UP","groups":["liveness","readiness"]}
+
+   curl -u admin:troque-esta-senha http://localhost:8080/actuator/health
+   # mostra também o status do banco (use o APP_PASSWORD do seu .env)
+   ```
+   Também dá para abrir http://localhost:8080/actuator/health no navegador.
+
+Comandos do dia a dia:
+
+| Comando | O que faz |
+|---|---|
+| `docker compose logs -f api` | acompanha os logs da API (Ctrl+C sai) |
+| `docker compose up --build -d` | recompila e reinicia depois de um `git pull` |
+| `docker compose restart api` | reinicia a API depois de mudar o `.env` |
+| `docker compose down` | para tudo (os dados do banco ficam guardados) |
+| `docker compose down -v` | para e **apaga** os dados do banco |
+
+Se algo der errado:
+
+- `port is already allocated` na 5432 ou 8080: outro programa usa a porta. Pare-o, ou mude `DB_PORT` no `.env` (a 8080 é fixa no `docker-compose.yml`).
+- A API fica `unhealthy` ou reiniciando: veja `docker compose logs api`. A causa mais comum é o banco com uma senha antiga no volume; `docker compose down -v` recria do zero.
+- `Cannot connect to the Docker daemon`: o Docker Desktop não está aberto.
+
+Os jobs agendados continuam **desligados** (`COLETA_AGENDAMENTO=false` e `PRECO_TETO_AGENDAMENTO=false`). Para ligar, coloque `true` no `.env` (adicione a linha se não existir) e rode `docker compose up -d`.
+
+## Rodando com Java instalado (para desenvolver)
+
+Precisa do JDK 21 e do Docker. Não é preciso instalar o Maven: use `./mvnw` (Linux/macOS) ou `mvnw.cmd` (Windows).
 
 ```bash
-cp .env.example .env          # opcional: os valores padrão já funcionam
-docker compose up -d          # sobe o PostgreSQL
-./mvnw spring-boot:run        # sobe a API no profile "local"
+cp .env.example .env               # opcional: os valores padrão já funcionam
+docker compose up -d postgres      # sobe só o PostgreSQL
+./mvnw spring-boot:run             # sobe a API no profile "local"
 ```
 
-Teste o health check:
-
-```bash
-curl http://localhost:8080/actuator/health
-# {"status":"UP",...}
-
-curl -u admin:local-dev-password http://localhost:8080/actuator/health
-# mostra também o status do banco
-```
+Sem `.env`, a senha da API no profile local é `local-dev-password`.
 
 ## Rodando com o Neon
 

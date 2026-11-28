@@ -18,3 +18,20 @@ jobs:
       # O runner do GitHub já tem Docker, então o Testcontainers funciona sem configuração extra.
       - name: Build e testes
         run: ./mvnw -B verify
+
+  # Garante que o "docker compose up --build" que o README ensina continua funcionando:
+  # compila a imagem, sobe banco + API e espera o /actuator/health responder UP.
+  docker-compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sobe o stack
+        run: docker compose up --build -d --wait --wait-timeout 180
+      - name: Health check
+        run: curl -fsS http://localhost:8080/actuator/health | grep -q '"status":"UP"'
+      - name: Logs da API (se falhar)
+        if: failure()
+        run: docker compose logs api
+      - name: Derruba o stack
+        if: always()
+        run: docker compose down -v
