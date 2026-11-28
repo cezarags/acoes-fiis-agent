@@ -55,13 +55,43 @@ Se alguma dessas variáveis faltar, a aplicação **falha ao subir** de propósi
 
 Os testes sobem um PostgreSQL real em Docker (Testcontainers), então o Docker precisa estar rodando.
 
+## API
+
+Todos os endpoints em `/api` exigem HTTP Basic (`-u admin:local-dev-password` no profile local).
+
+| Método | Rota | O que faz |
+|---|---|---|
+| POST | `/api/ativos` | Cadastra ação ou FII (`controleEstatal` obrigatório) |
+| GET | `/api/ativos?tipo=FII` | Lista ativos, com filtro opcional por tipo |
+| GET | `/api/ativos/{ticker}` | Detalha um ativo, com alertas |
+| POST/GET | `/api/ativos/{ticker}/cotacoes` | Registra / lista cotações (`?de=&ate=`, padrão últimos 30 dias) |
+| POST/GET | `/api/ativos/{ticker}/proventos` | Registra / lista proventos |
+| POST | `/api/carteiras` | Cria carteira |
+| GET | `/api/carteiras`, `/api/carteiras/{id}` | Lista / detalha carteiras com posições |
+| POST | `/api/carteiras/{id}/compras` | Registra compra e recalcula preço médio |
+| POST | `/api/carteiras/{id}/vendas` | Registra venda (preço médio não muda) |
+
+Exemplo:
+
+```bash
+curl -u admin:local-dev-password -H 'Content-Type: application/json' \
+  -d '{"ticker":"PETR4","nome":"Petrobras PN","tipo":"ACAO","controleEstatal":"CONTROLE_ESTATAL"}' \
+  http://localhost:8080/api/ativos
+```
+
+Erros seguem o formato Problem Details (RFC 9457): `400` dado inválido, `404` não encontrado, `409` conflito/duplicado, `422` regra de negócio violada.
+
 ## Estrutura
 
 ```
 src/main/java/br/com/acoesfiis/
 ├── AcoesFiisApplication.java   # ponto de entrada
-└── shared/                     # código transversal (segurança, configs)
-    └── security/SecurityConfig.java
+├── ativo/                      # catálogo de ativos, cotações e proventos
+├── carteira/                   # carteira e posições (preço médio)
+└── shared/                     # código transversal
+    ├── exception/              # exceções de domínio → status HTTP
+    ├── security/SecurityConfig.java
+    └── web/ApiExceptionHandler.java
 src/main/resources/
 ├── application.yml             # configuração comum
 ├── application-local.yml       # Postgres do docker compose
