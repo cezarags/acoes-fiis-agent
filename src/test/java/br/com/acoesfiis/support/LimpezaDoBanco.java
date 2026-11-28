@@ -16,6 +16,6 @@ public final class LimpezaDoBanco {
     }
 
     public static void limpar(JdbcTemplate jdbc) {
-        jdbc.execute("TRUNCATE posicao, carteira, provento, cotacao, ativo RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE perfil_de_analise, demonstrativo_anual, indicador_fii, posicao, carteira, provento, cotacao, ativo RESTART IDENTITY CASCADE");
     }
 }

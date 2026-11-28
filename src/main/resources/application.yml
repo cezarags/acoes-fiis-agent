@@ -39,3 +39,33 @@ management:
       show-details: when-authorized
       probes:
         enabled: true
+
+# Filtro de qualidade (ver RegrasDeQualidade.java). Percentuais em pontos: 12 = 12%.
+# São política de investimento, não verdade universal: ajuste à sua tolerância a risco.
+# Qualquer valor faltando ou fora da faixa faz a aplicação falhar ao subir (de propósito).
+qualidade:
+  # false: estatal aparece como ALERTA. true: CONTROLE_ESTATAL reprova.
+  bloquear-controle-estatal: false
+  historico:
+    anos-minimos: 5
+    anos-maximos: 10
+    defasagem-maxima-em-anos: 1
+  acoes:
+    roe-minimo-percentual: 12
+    proporcao-minima-de-anos-com-roe-percentual: 80
+    anos-com-prejuizo-tolerados: 0
+    divida-liquida-sobre-ebitda-maxima: 2.5
+    # O mínimo regulatório no Brasil fica por volta de 10,5%; exigimos folga.
+    indice-de-basileia-minimo-percentual: 12
+    margem-minima-sobre-media-percentual: 50
+    anos-com-dividendos-minimos: 5
+    segmentos-aceitos: NOVO_MERCADO, NIVEL_2, NIVEL_1
+  fiis:
+    vacancia-maxima-percentual: 10
+    concentracao-maxima-percentual: 35
+    preco-sobre-valor-patrimonial-minimo: 0.70
+    preco-sobre-valor-patrimonial-maximo: 1.20
+    janela-de-rendimentos-em-meses: 12
+    meses-com-rendimento-minimos: 11
+    idade-maxima-dos-indicadores-em-dias: 120
+    idade-maxima-da-cotacao-em-dias: 7

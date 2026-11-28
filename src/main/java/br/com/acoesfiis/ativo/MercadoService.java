@@ -5,6 +5,7 @@ import br.com.acoesfiis.shared.exception.DadoInvalidoException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,12 +15,14 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>Por enquanto os dados entram manualmente pela API, sempre com a {@code fonte}
  * informada. Quando existir o módulo de coleta, ele chamará estes mesmos métodos.
  *
- * <p>Fica package-private: só o controller deste módulo o usa hoje. Quando outro
- * módulo precisar de cotações, decidimos qual parte vira pública.
+ * <p>A classe é pública, mas só os métodos de <b>leitura</b> que outros módulos precisam
+ * (hoje, o filtro de qualidade) são públicos, e eles devolvem records imutáveis
+ * ({@link ProventoResumo}, {@link CotacaoResumo}). O registro de dados continua
+ * package-private: só o controller deste módulo escreve cotações e proventos.
  */
 @Service
 @Transactional(readOnly = true)
-class MercadoService {
+public class MercadoService {
 
     private final AtivoService ativoService;
     private final CotacaoRepository cotacaoRepository;
@@ -69,5 +72,21 @@ class MercadoService {
     List<Provento> listarProventos(String ticker) {
         Ativo ativo = ativoService.buscarEntidade(Ticker.of(ticker));
         return proventoRepository.findByAtivoOrderByDataComDesc(ativo);
+    }
+
+    // ---------------------------------------------------------------- API pública de leitura
+
+    /** Proventos com data-com a partir de {@code desde}, do mais antigo para o mais novo. */
+    public List<ProventoResumo> proventosDesde(String ticker, LocalDate desde) {
+        Ativo ativo = ativoService.buscarEntidade(Ticker.of(ticker));
+        return proventoRepository.findByAtivoAndDataComGreaterThanEqualOrderByDataComAsc(ativo, desde).stream()
+            .map(ProventoResumo::de)
+            .toList();
+    }
+
+    /** Cotação do pregão mais recente registrado, se houver alguma. */
+    public Optional<CotacaoResumo> ultimaCotacao(String ticker) {
+        Ativo ativo = ativoService.buscarEntidade(Ticker.of(ticker));
+        return cotacaoRepository.findFirstByAtivoOrderByDataPregaoDesc(ativo).map(CotacaoResumo::de);
     }
 }
